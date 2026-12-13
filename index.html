@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Password e email usa e getta</title>
+<style>
+  :root {
+    --bg: #f2f5f4;
+    --surface: #ffffff;
+    --fg: #14211f;
+    --muted: #5a6b68;
+    --line: #d5dfdc;
+    --accent: #0f766e;
+    --accent-fg: #ffffff;
+    --bad: #b42318;
+    --mid: #b45309;
+    --good: #0f766e;
+    --f-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+    --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1615;
+      --surface: #16211f;
+      --fg: #e6efec;
+      --muted: #93a8a3;
+      --line: #2a3b38;
+      --accent: #5eead4;
+      --accent-fg: #06201c;
+      --bad: #f97066;
+      --mid: #fdb022;
+      --good: #5eead4;
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--f-body);
+    font-size: 16px;
+    line-height: 1.55;
+    padding-block: 28px 56px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 640px; margin: 0 auto; display: grid; gap: 28px; }
+  header h1 {
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: clamp(1.7rem, 5vw, 2.2rem);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    margin: 0 0 6px;
+    text-wrap: balance;
+  }
+  header p { margin: 0; color: var(--muted); max-width: 52ch; }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px;
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+  }
+  h2 { font-family: var(--f-display); font-weight: 500; font-size: 1.05rem; margin: 0; }
+  h3 { font-family: var(--f-display); font-weight: 500; font-size: 0.95rem; margin: 0; }
+  .hint { color: var(--muted); font-size: 0.9rem; margin: 0; }
+  .mono { font-family: var(--f-mono); }
+
+  .stack { display: grid; gap: 14px; min-width: 0; }
+  .field { display: grid; gap: 6px; min-width: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .row input { flex: 1 1 180px; min-width: 0; }
+  label { font-weight: 500; }
+
+  input[type="text"], select {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--fg);
+    font: inherit;
+  }
+  button {
+    font: inherit;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  button:hover { filter: brightness(0.96); }
+  button:disabled { opacity: 0.6; cursor: default; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  /* Password */
+  .result { display: grid; gap: 12px; min-width: 0; }
+  output#pwd {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: clamp(1.05rem, 4.4vw, 1.4rem);
+    line-height: 1.4;
+    word-break: break-all;
+    padding: 14px 16px;
+    min-height: 3.6em;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    user-select: all;
+  }
+  .strength { display: grid; gap: 8px; }
+  .bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .bars span { height: 6px; border-radius: 3px; background: var(--line); }
+  .bars span.on { background: var(--tone, var(--good)); }
+  .strength-text { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 0.9rem; }
+  #strength-label { font-weight: 600; }
+  #entropy { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .opts { display: grid; gap: 16px; }
+  .len-row { display: grid; gap: 8px; }
+  .len-head { display: flex; justify-content: space-between; align-items: baseline; }
+  #len-val { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+  .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 16px; }
+  .check { display: flex; align-items: center; gap: 10px; min-height: 36px; font-weight: 400; }
+  .check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .error { color: var(--bad); font-size: 0.92rem; margin: 0; min-height: 1.4em; }
+
+  /* Email */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .seg button.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .status { margin: 0; font-size: 0.92rem; min-height: 1.4em; color: var(--muted); }
+  .status.err { color: var(--bad); }
+  .status.ok { color: var(--good); }
+  .saved { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 16px; }
+  .saved-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--bg);
+  }
+  .saved-info { display: grid; min-width: 0; }
+  .saved-info .mono { font-size: 0.85rem; word-break: break-all; }
+  .saved-info small { color: var(--muted); }
+  .addr {
+    font-family: var(--f-mono);
+    font-size: 1rem;
+    word-break: break-all;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    user-select: all;
+  }
+  .msg { border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 4px; background: var(--bg); word-break: break-word; }
+  .msg .meta { color: var(--muted); font-size: 0.88rem; }
+  .msg button { justify-self: start; margin-top: 6px; min-height: 38px; }
+  #inbox { display: grid; gap: 10px; }
+  #reader { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 16px; }
+  #rd-text {
+    margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); white-space: pre-wrap; word-break: break-word;
+    font-family: var(--f-mono); font-size: 0.9rem; max-height: 50vh; overflow: auto;
+  }
+  #rd-html { width: 100%; height: 360px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Password e email usa e getta</h1>
+    <p>Le password vengono create nel tuo browser. Non vengono salvate né inviate da nessuna parte.</p>
+  </header>
+
+  <!-- PASSWORD -->
+  <section class="panel" aria-labelledby="h-pwd">
+    <h2 id="h-pwd">La tua password</h2>
+
+    <div class="result">
+      <output id="pwd" aria-live="polite"></output>
+      <div class="actions">
+        <button class="primary" id="copy" type="button">Copia</button>
+        <button id="regen" type="button">Genera un'altra</button>
+      </div>
+    </div>
+
+    <div class="strength">
+      <div class="bars" id="bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="strength-text">
+        <span id="strength-label">Robustezza</span>
+        <span id="entropy"></span>
+      </div>
+    </div>
+
+    <div class="opts">
+      <div class="len-row">
+        <div class="len-head">
+          <label for="len">Lunghezza</label>
+          <span id="len-val">20</span>
+        </div>
+        <input id="len" type="range" min="8" max="64" value="20">
+      </div>
+
+      <div class="checks">
+        <label class="check"><input id="upper" type="checkbox" checked> Lettere maiuscole (A-Z)</label>
+        <label class="check"><input id="lower" type="checkbox" checked> Lettere minuscole (a-z)</label>
+        <label class="check"><input id="digits" type="checkbox" checked> Numeri (0-9)</label>
+        <label class="check"><input id="symbols" type="checkbox" checked> Simboli (!@#$%)</label>
+        <label class="check"><input id="clear" type="checkbox"> Evita caratteri ambigui (O 0 l 1 I)</label>
+      </div>
+      <p class="error" id="err" role="alert"></p>
+    </div>
+  </section>
+
+  <!-- EMAIL -->
+  <section class="panel" aria-labelledby="h-mail">
+    <h2 id="h-mail">Email usa e getta</h2>
+    <p class="hint" id="apiStatus">Carico i domini…</p>
+
+    <div class="stack" id="mail-home">
+      <div class="seg" role="group" aria-label="Tipo di indirizzo">
+        <button type="button" id="bR" class="active" aria-pressed="true">Casuale</button>
+        <button type="button" id="bC" aria-pressed="false">Personalizzata</button>
+      </div>
+
+      <div class="field" id="boxR">
+        <label for="d1">Dominio</label>
+        <select id="d1"></select>
+      </div>
+
+      <div class="stack" id="boxC" hidden>
+        <div class="field">
+          <label for="cName">Nome</label>
+          <input id="cName" type="text" placeholder="mario.rossi" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="d2">Dominio</label>
+          <select id="d2"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="mpass">Password della casella (senza 2FA)</label>
+        <div class="row">
+          <input id="mpass" type="text" autocomplete="off" spellcheck="false">
+          <button type="button" id="usegen">Usa quella generata</button>
+        </div>
+      </div>
+
+      <button class="primary" type="button" id="create">Crea email</button>
+      <p class="status" id="st" role="status"></p>
+
+      <div class="saved">
+        <h3>Email salvate in questo browser</h3>
+        <div class="stack" id="savedList"></div>
+        <button type="button" id="clearSaved">Cancella storico</button>
+      </div>
+    </div>
+
+    <div class="stack" id="mail-inbox" hidden>
+      <div class="addr" id="finalE"></div>
+      <div class="actions">
+        <button type="button" id="refresh">Aggiorna messaggi</button>
+        <button type="button" id="back">Torna alle tue email</button>
+      </div>
+      <div id="inbox"></div>
+
+      <div id="reader" hidden>
+        <h3 id="rd-subject"></h3>
+        <pre id="rd-text" hidden></pre>
+        <iframe id="rd-html" sandbox title="Contenuto del messaggio" hidden></iframe>
+        <button type="button" id="rd-close">Chiudi messaggio</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ---------- PASSWORD ---------- */
+(function () {
+  var SETS = {
+    upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    lower: "abcdefghijklmnopqrstuvwxyz",
+    digits: "0123456789",
+    symbols: "!@#$%^&*()-_=+[]{};:,.?"
+  };
+  var AMBIGUOUS = /[O0oIl1|]/g;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var out = $("pwd"), len = $("len"), lenVal = $("len-val"), err = $("err");
+  var bars = $("bars").children, label = $("strength-label"), ent = $("entropy");
+
+  function randInt(max) {
+    var buf = new Uint32Array(1);
+    var limit = Math.floor(4294967296 / max) * max;
+    do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+    return buf[0] % max;
+  }
+
+  function activeSets() {
+    var keys = ["upper", "lower", "digits", "symbols"], res = [];
+    var clear = $("clear").checked;
+    keys.forEach(function (k) {
+      if (!$(k).checked) return;
+      var s = SETS[k];
+      if (clear) s = s.replace(AMBIGUOUS, "");
+      if (s.length) res.push(s);
+    });
+    return res;
+  }
+
+  function paint(level, tone) {
+    var box = $("bars").parentNode;
+    if (tone) box.style.setProperty("--tone", tone); else box.style.removeProperty("--tone");
+    for (var i = 0; i < bars.length; i++) bars[i].className = i < level ? "on" : "";
+  }
+
+  function generate() {
+    var n = parseInt(len.value, 10);
+    lenVal.textContent = n;
+    var sets = activeSets();
+    if (!sets.length) {
+      err.textContent = "Seleziona almeno un tipo di carattere.";
+      out.textContent = "";
+      ent.textContent = "";
+      label.textContent = "Robustezza";
+      paint(0, "");
+      return;
+    }
+    err.textContent = "";
+    var pool = sets.join("");
+    var chars = sets.map(function (s) { return s[randInt(s.length)]; });
+    while (chars.length < n) chars.push(pool[randInt(pool.length)]);
+    chars = chars.slice(0, n);
+    for (var i = chars.length - 1; i > 0; i--) {
+      var j = randInt(i + 1), t = chars[i]; chars[i] = chars[j]; chars[j] = t;
+    }
+    out.textContent = chars.join("");
+
+    var bits = n * Math.log2(pool.length);
+    ent.textContent = Math.round(bits) + " bit di entropia";
+    var level, tone, text;
+    if (bits < 40) { level = 1; tone = "var(--bad)"; text = "Debole"; }
+    else if (bits < 60) { level = 2; tone = "var(--mid)"; text = "Discreta"; }
+    else if (bits < 80) { level = 3; tone = "var(--good)"; text = "Forte"; }
+    else { level = 4; tone = "var(--good)"; text = "Ottima"; }
+    label.textContent = text;
+    paint(level, tone);
+  }
+
+  function fallbackSelect() {
+    var r = document.createRange();
+    r.selectNodeContents(out);
+    var s = window.getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+  }
+
+  $("copy").addEventListener("click", function () {
+    var btn = this, text = out.textContent;
+    if (!text) return;
+    function done(msg) {
+      btn.textContent = msg;
+      setTimeout(function () { btn.textContent = "Copia"; }, 1600);
+    }
+    try {
+      navigator.clipboard.writeText(text).then(
+        function () { done("Copiata"); },
+        function () { fallbackSelect(); done("Selezionata"); }
+      );
+    } catch (e) { fallbackSelect(); done("Selezionata"); }
+  });
+
+  $("regen").addEventListener("click", generate);
+  ["len", "upper", "lower", "digits", "symbols", "clear"].forEach(function (id) {
+    $(id).addEventListener("input", generate);
+  });
+
+  generate();
+})();
+
+/* ---------- EMAIL USA E GETTA (mail.tm) ---------- */
+(function () {
+  var API = "https://api.mail.tm";
+  var KEY = "emails_per_sempre";
+  var $ = function (id) { return document.getElementById(id); };
+  var mode = "random", token = null, timer = null, domains = [], saved = [];
+
+  try {
+    saved = JSON.parse(localStorage.getItem(KEY) || "[]");
+    if (!Array.isArray(saved)) saved = [];
+  } catch (e) { saved = []; }
+
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function say(text, kind) {
+    var s = $("st");
+    s.textContent = text;
+    s.className = "status " + (kind || "");
+  }
+
+  function rnd(max) {
+    var buf = new Uint32Array(1);
+    var limit = Math.floor(4294967296 / max) * max;
+    do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+    return buf[0] % max;
+  }
+  function randomLocal(n) {
+    var c = "abcdefghijklmnopqrstuvwxyz0123456789", s = "";
+    for (var i = 0; i < n; i++) s += c[rnd(c.length)];
+    return s;
+  }
+
+  function api(path, opts) { return fetch(API + path, opts); }
+  function post(path, body) {
+    return api(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  }
+  function auth() { return { headers: { Authorization: "Bearer " + token } }; }
+
+  async function login(email, pass) {
+    var r = await post("/token", { address: email, password: pass });
+    if (!r.ok) throw new Error("login");
+    var j = await r.json();
+    return j.token;
+  }
+
+  async function loadDomains() {
+    var s = $("apiStatus");
+    try {
+      var r = await api("/domains");
+      var j = await r.json();
+      domains = (j["hydra:member"] || [])
+        .filter(function (x) { return x.isActive !== false; })
+        .map(function (x) { return x.domain; });
+      ["d1", "d2"].forEach(function (id) {
+        var sel = $(id);
+        sel.textContent = "";
+        domains.forEach(function (d) {
+          var o = document.createElement("option");
+          o.value = d;
+          o.textContent = d;
+          sel.appendChild(o);
+        });
+      });
+      s.textContent = domains.length
+        ? domains.length + " domini disponibili"
+        : "Nessun dominio disponibile al momento.";
+    } catch (e) {
+      s.textContent = "Servizio non raggiungibile. Ricarica la pagina per riprovare.";
+    }
+  }
+
+  function setMode(m) {
+    mode = m;
+    $("bR").classList.toggle("active", m === "random");
+    $("bC").classList.toggle("active", m === "custom");
+    $("bR").setAttribute("aria-pressed", m === "random");
+    $("bC").setAttribute("aria-pressed", m === "custom");
+    $("boxR").hidden = m !== "random";
+    $("boxC").hidden = m !== "custom";
+  }
+
+  function renderSaved() {
+    var list = $("savedList");
+    list.textContent = "";
+    if (!saved.length) {
+      list.appendChild(node("p", "hint", "Nessuna email salvata ancora."));
+      return;
+    }
+    saved.forEach(function (s, i) {
+      var row = node("div", "saved-item");
+      var info = node("div", "saved-info");
+      info.appendChild(node("span", "mono", s.email));
+      info.appendChild(node("small", null, s.date));
+      var b = node("button", null, "Apri");
+      b.type = "button";
+      b.addEventListener("click", function () { reuse(i); });
+      row.appendChild(info);
+      row.appendChild(b);
+      list.appendChild(row);
+    });
+  }
+
+  async function reuse(i) {
+    var s = saved[i];
+    if (!s) return;
+    say("Apro " + s.email + "…");
+    try {
+      token = await login(s.email, s.pass);
+      say("");
+      showInbox(s.email);
+    } catch (e) {
+      say("Non riesco ad aprire questa casella. Potrebbe essere scaduta.", "err");
+    }
+  }
+
+  async function create() {
+    var pass = $("mpass").value;
+    if (pass.length < 6) { say("La password deve avere almeno 6 caratteri.", "err"); return; }
+    if (!domains.length) { say("Nessun dominio disponibile. Controlla la connessione e ricarica.", "err"); return; }
+    var dom = mode === "random" ? $("d1").value : $("d2").value;
+    var local = mode === "random"
+      ? randomLocal(10)
+      : $("cName").value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+    if (!local) { say("Scrivi un nome per l'indirizzo.", "err"); return; }
+    var email = local + "@" + dom;
+    say("Creo " + email + "…");
+    $("create").disabled = true;
+    try {
+      var res = await post("/accounts", { address: email, password: pass });
+      if (res.status !== 201) {
+        var j = {};
+        try { j = await res.json(); } catch (e) {}
+        say(j.detail ? "Errore: " + j.detail : "Indirizzo già in uso, cambia nome.", "err");
+        return;
+      }
+      token = await login(email, pass);
+      saved.unshift({ email: email, pass: pass, date: new Date().toLocaleString() });
+      saved = saved.slice(0, 20);
+      persist();
+      renderSaved();
+      say("");
+      showInbox(email);
+    } catch (e) {
+      say("Servizio non raggiungibile. Riprova.", "err");
+    } finally {
+      $("create").disabled = false;
+    }
+  }
+
+  function showInbox(email) {
+    $("finalE").textContent = email;
+    $("mail-home").hidden = true;
+    $("mail-inbox").hidden = false;
+    closeReader();
+    $("inbox").textContent = "";
+    loadInbox();
+    clearInterval(timer);
+    timer = setInterval(loadInbox, 5000);
+  }
+
+  function showHome() {
+    clearInterval(timer);
+    token = null;
+    $("mail-inbox").hidden = true;
+    $("mail-home").hidden = false;
+  }
+
+  function buildMsg(m) {
+    var d = node("div", "msg");
+    d.appendChild(node("b", null, m.subject || "(senza oggetto)"));
+    d.appendChild(node("div", "meta", "Da: " + ((m.from && m.from.address) || "sconosciuto")));
+    d.appendChild(node("div", "meta", new Date(m.createdAt).toLocaleTimeString()));
+    var b = node("button", null, "Apri");
+    b.type = "button";
+    b.addEventListener("click", function () { openMsg(m.id); });
+    d.appendChild(b);
+    return d;
+  }
+
+  async function loadInbox() {
+    if (!token) return;
+    var box = $("inbox");
+    try {
+      var r = await api("/messages", auth());
+      if (r.status === 401) {
+        box.textContent = "";
+        box.appendChild(node("p", "hint", "Sessione scaduta. Torna indietro e riapri la casella."));
+        return;
+      }
+      var j = await r.json();
+      var msgs = j["hydra:member"] || [];
+      box.textContent = "";
+      if (!msgs.length) {
+        box.appendChild(node("p", "hint", "Nessun messaggio ancora. La pagina controlla da sola ogni 5 secondi."));
+        return;
+      }
+      msgs.forEach(function (m) { box.appendChild(buildMsg(m)); });
+    } catch (e) {}
+  }
+
+  function closeReader() {
+    $("reader").hidden = true;
+    $("rd-html").removeAttribute("srcdoc");
+  }
+
+  async function openMsg(id) {
+    try {
+      var r = await api("/messages/" + encodeURIComponent(id), auth());
+      var j = await r.json();
+      $("rd-subject").textContent = j.subject || "(senza oggetto)";
+      var txt = j.text || "";
+      var html = Array.isArray(j.html) ? j.html.join("") : (j.html || "");
+      var pre = $("rd-text"), fr = $("rd-html");
+      if (txt) {
+        pre.textContent = txt;
+        pre.hidden = false;
+        fr.hidden = true;
+        fr.removeAttribute("srcdoc");
+      } else {
+        pre.hidden = true;
+        fr.srcdoc = html || "<p>(messaggio vuoto)</p>";
+        fr.hidden = false;
+      }
+      $("reader").hidden = false;
+      $("reader").scrollIntoView({ behavior: "smooth" });
+    } catch (e) {
+      $("inbox").appendChild(node("p", "hint", "Non riesco ad aprire il messaggio. Riprova."));
+    }
+  }
+
+  /* eventi */
+  $("bR").addEventListener("click", function () { setMode("random"); });
+  $("bC").addEventListener("click", function () { setMode("custom"); });
+  $("usegen").addEventListener("click", function () { $("mpass").value = $("pwd").textContent; });
+  $("create").addEventListener("click", create);
+  $("refresh").addEventListener("click", loadInbox);
+  $("back").addEventListener("click", showHome);
+  $("rd-close").addEventListener("click", closeReader);
+
+  var clearArmed = false, clearTimer;
+  $("clearSaved").addEventListener("click", function () {
+    var b = this;
+    if (!clearArmed) {
+      clearArmed = true;
+      b.textContent = "Tocca di nuovo per confermare";
+      clearTimer = setTimeout(function () { clearArmed = false; b.textContent = "Cancella storico"; }, 3000);
+      return;
+    }
+    clearTimeout(clearTimer);
+    clearArmed = false;
+    b.textContent = "Cancella storico";
+    saved = [];
+    persist();
+    renderSaved();
+  });
+
+  /* avvio */
+  $("mpass").value = $("pwd").textContent;
+  renderSaved();
+  loadDomains();
+})();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
+
+</body>
+</html>
