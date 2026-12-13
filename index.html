@@ -438,7 +438,15 @@
     return s;
   }
 
-  function api(path, opts) { return fetch(API + path, opts); }
+  function api(path, opts) {
+    opts = opts || {};
+    opts.headers = Object.assign({ Accept: "application/ld+json" }, opts.headers || {});
+    return fetch(API + path, opts);
+  }
+  function members(j) {
+    if (Array.isArray(j)) return j;
+    return (j && (j["hydra:member"] || j.member)) || [];
+  }
   function post(path, body) {
     return api(path, {
       method: "POST",
@@ -460,7 +468,7 @@
     try {
       var r = await api("/domains");
       var j = await r.json();
-      domains = (j["hydra:member"] || [])
+      domains = members(j)
         .filter(function (x) { return x.isActive !== false; })
         .map(function (x) { return x.domain; });
       ["d1", "d2"].forEach(function (id) {
@@ -477,7 +485,7 @@
         ? domains.length + " domini disponibili"
         : "Nessun dominio disponibile al momento.";
     } catch (e) {
-      s.textContent = "Servizio non raggiungibile. Ricarica la pagina per riprovare.";
+      s.textContent = "Servizio non raggiungibile (" + (e && e.message ? e.message : "errore") + "). Tocca qui per riprovare.";
     }
   }
 
@@ -600,7 +608,7 @@
         return;
       }
       var j = await r.json();
-      var msgs = j["hydra:member"] || [];
+      var msgs = members(j);
       box.textContent = "";
       if (!msgs.length) {
         box.appendChild(node("p", "hint", "Nessun messaggio ancora. La pagina controlla da sola ogni 5 secondi."));
@@ -669,6 +677,7 @@
   /* avvio */
   $("mpass").value = $("pwd").textContent;
   renderSaved();
+  $("apiStatus").addEventListener("click", function () { if (!domains.length) loadDomains(); });
   loadDomains();
 })();
 </script>
